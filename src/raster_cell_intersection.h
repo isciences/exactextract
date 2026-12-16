@@ -24,6 +24,8 @@
 
 namespace exactextract {
 
+#if !USE_GEOS_GRID_INTERSECTION
+
 class Cell;
 
 /**
@@ -90,11 +92,12 @@ class RasterCellIntersection
     bool m_first_geom;
     bool m_areal;
 };
+#endif
 
 Raster<float>
 raster_cell_intersection(const Grid<bounded_extent>& raster_grid, GEOSContextHandle_t context, const GEOSGeometry* g);
 Raster<float>
-raster_cell_intersection(const Grid<bounded_extent>& raster_grid, const Box& box);
+raster_cell_intersection(const Grid<bounded_extent>& raster_grid, GEOSContextHandle_t context, const Box& box);
 
 /**
  * @brief Determines the bounding box of the raster-vector intersection. Considers the bounding boxes

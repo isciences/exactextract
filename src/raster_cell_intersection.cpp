@@ -14,34 +14,64 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "geos_utils.h"
+#include "raster_cell_intersection.h"
 #include <geos_c.h>
 
+#if !USE_GEOS_GRID_INTERSECTION
 #include "cell.h"
 #include "floodfill.h"
-#include "geos_utils.h"
 #include "measures.h"
-#include "raster_cell_intersection.h"
+#endif
 
 namespace exactextract {
 
 Raster<float>
 raster_cell_intersection(const Grid<bounded_extent>& raster_grid, GEOSContextHandle_t context, const GEOSGeometry* g)
 {
+#if USE_GEOS_GRID_INTERSECTION
+    const auto geom_box = geos_get_box(context, g);
+    const auto geom_grid = raster_grid.crop(geom_box);
+    Matrix<float> results(geom_grid.rows(), geom_grid.cols());
+
+    std::string error_message;
+    const auto error_handler = [](const char* msg, void* user) {
+        *static_cast<std::string*>(user) = msg;
+    };
+
+    auto* prev = GEOSContext_setErrorMessageHandler_r(context, error_handler, &error_message);
+    const bool error = !GEOSGridIntersectionFractions_r(context, g, geom_grid.xmin(), geom_grid.ymin(), geom_grid.xmax(), geom_grid.ymax(), geom_grid.cols(), geom_grid.rows(), results.data());
+    GEOSContext_setErrorMessageHandler_r(context, prev, nullptr);
+
+    if (error) {
+        throw std::runtime_error("GEOSGridIntersectionFractions_r failed: " + error_message);
+    }
+
+    return { std::move(results), geom_grid };
+#else
     RasterCellIntersection rci(raster_grid, context, g);
 
     return { std::move(const_cast<Matrix<float>&>(rci.results())),
              make_finite(rci.m_geometry_grid) };
+#endif
 }
 
 Raster<float>
-raster_cell_intersection(const Grid<bounded_extent>& raster_grid, const Box& box)
+raster_cell_intersection(const Grid<bounded_extent>& raster_grid, GEOSContextHandle_t context, const Box& box)
 {
+#if USE_GEOS_GRID_INTERSECTION
+    auto g = geos_make_box_polygon(context, box);
+    return raster_cell_intersection(raster_grid, context, g.get());
+#else
+    (void)context;
     RasterCellIntersection rci(raster_grid, box);
 
     return { std::move(const_cast<Matrix<float>&>(rci.results())),
              make_finite(rci.m_geometry_grid) };
+#endif
 }
 
+#if !USE_GEOS_GRID_INTERSECTION
 static Cell*
 get_cell(Matrix<std::unique_ptr<Cell>>& cells, const Grid<infinite_extent>& ex, size_t row, size_t col)
 {
@@ -51,6 +81,7 @@ get_cell(Matrix<std::unique_ptr<Cell>>& cells, const Grid<infinite_extent>& ex, 
 
     return cells(row, col).get();
 }
+#endif
 
 Box
 processing_region(const Box& raster_extent, const std::vector<Box>& component_boxes)
@@ -76,6 +107,8 @@ processing_region(const Box& raster_extent, const std::vector<Box>& component_bo
 
     return ret;
 }
+
+#if !USE_GEOS_GRID_INTERSECTION
 
 static Grid<infinite_extent>
 get_geometry_grid(const Grid<bounded_extent>& raster_grid, GEOSContextHandle_t context, const GEOSGeometry* g)
@@ -544,5 +577,6 @@ RasterCellIntersection::subdivide_polygon(const Grid<bounded_extent>& p_grid, GE
     return geos_ptr(context,
                     GEOSGeom_createCollection_r(context, GEOS_GEOMETRYCOLLECTION, geoms.data(), geoms.size()));
 }
+#endif
 
 }
