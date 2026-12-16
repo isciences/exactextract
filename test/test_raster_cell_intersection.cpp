@@ -7,7 +7,7 @@
 
 using namespace exactextract;
 
-void
+static void
 check_cell_intersections(Raster<float>& rci, const std::vector<std::vector<float>>& v)
 {
     const Matrix<float>& actual = rci.data();
@@ -63,7 +63,7 @@ TEST_CASE("Basic rectangle", "[raster-cell-intersection]")
     check_cell_intersections(rci, { { 0.25, 0.5, 0.25 }, { 0.50, 1.0, 0.50 }, { 0.25, 0.5, 0.25 } });
 
     // check alternate interface for rectangles
-    auto rci2 = raster_cell_intersection(ex, geos_get_box(context, g.get()));
+    auto rci2 = raster_cell_intersection(ex, context, geos_get_box(context, g.get()));
 
     CHECK(rci == rci2);
 }
@@ -108,7 +108,7 @@ TEST_CASE("Unsupported geometry", "[raster-cell-intersection]")
     auto g = GEOSGeom_read_r(context, "POINT (0 0)");
 
     CHECK_THROWS_WITH(raster_cell_intersection(ex, context, g.get()),
-                      "Unsupported geometry type.");
+                      Catch::Matchers::Contains("Unsupported geometry type."));
 }
 
 TEST_CASE("Basic non-rectangle", "[raster-cell-intersection]")
@@ -258,7 +258,7 @@ TEST_CASE("Geometry entirely outside raster", "[raster-cell-intersection]")
     CHECK(rci.cols() == 0);
 
     // check alternate pathway for rectangles
-    auto rci_rect = raster_cell_intersection(ex, geos_get_box(context, g.get()));
+    auto rci_rect = raster_cell_intersection(ex, context, geos_get_box(context, g.get()));
 
     CHECK(rci_rect.rows() == 0);
     CHECK(rci_rect.cols() == 0);
@@ -334,7 +334,7 @@ TEST_CASE("Bouncing off boundary (2)", "[raster-cell-intersection]")
 
     auto g = GEOSGeom_read_r(context, "POLYGON ((0.5 0.5, 1.5 0.5, 1.5 1.5, 0.5 1.5, 1 1.2, 0.5 0.5))");
 
-    CHECK_NOTHROW(RasterCellIntersection(ex, context, g.get()));
+    CHECK_NOTHROW(raster_cell_intersection(ex, context, g.get()));
 }
 
 TEST_CASE("Follows grid boundary", "[raster-cell-intersection]")
@@ -448,7 +448,7 @@ TEST_CASE("Regression test - Fiji", "[raster-cell-intersection]")
 
     auto g = GEOSGeom_read_r(context, "MULTIPOLYGON (((178.3736000000001 -17.33992000000002, 178.71806000000007 -17.62845999999996, 178.5527099999999 -18.150590000000008, 177.93266000000008 -18.287990000000036, 177.38145999999992 -18.164319999999975, 177.28504000000007 -17.72464999999997, 177.67087 -17.381139999999974, 178.12557000000007 -17.50480999999995, 178.3736000000001 -17.33992000000002)), ((179.36414266196417 -16.801354076946836, 178.7250593629972 -17.012041674368007, 178.5968385951172 -16.63915000000003, 179.0966093629972 -16.43398427754741, 179.4135093629972 -16.379054277547382, 180.00000000000003 -16.06713266364241, 180.00000000000003 -16.555216566639146, 179.36414266196417 -16.801354076946836)), ((-179.91736938476527 -16.501783135649347, -179.99999999999997 -16.555216566639146, -179.99999999999997 -16.06713266364241, -179.79332010904858 -16.020882256741217, -179.91736938476527 -16.501783135649347)))");
 
-    CHECK_NOTHROW(RasterCellIntersection(ex, context, g.get()));
+    CHECK_NOTHROW(raster_cell_intersection(ex, context, g.get()));
 }
 
 TEST_CASE("Small polygon", "[raster-cell-intersection]")
@@ -523,7 +523,7 @@ TEST_CASE("Robustness regression test #1", "[raster-cell-intersection]")
     auto g = GEOSGeom_read_r(context,
 #include "resources/antarctica.wkt"
     );
-    CHECK_NOTHROW(RasterCellIntersection(ex, context, g.get()));
+    CHECK_NOTHROW(raster_cell_intersection(ex, context, g.get()));
 }
 
 TEST_CASE("Robustness regression test #2", "[raster-cell-intersection]")
@@ -538,7 +538,7 @@ TEST_CASE("Robustness regression test #2", "[raster-cell-intersection]")
 #include "resources/russia.wkt"
     );
 
-    CHECK_NOTHROW(RasterCellIntersection(ex, context, g.get()));
+    CHECK_NOTHROW(raster_cell_intersection(ex, context, g.get()));
 }
 #endif
 

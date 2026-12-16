@@ -43,6 +43,7 @@ option(BUILD_TEST "Build the exactextract tests" ON) #requires catch
 option(BUILD_PYTHON "Build the exactextract Python bindings" ON) # requires pybind11
 option(BUILD_DOC "Build documentation" ON) #requires doxygen
 option(BUILD_PARALLEL_TBB "Build with parallel support" OFF) #requires libtbb
+option(USE_GEOS_GRID_INTERSECTION "Delegate grid intersection calculation to GEOS (requires >= 3.14)" OFF)
 
 if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
     # workaround for MacOS 10.13 and below which does not fully support std::variant
@@ -106,13 +107,20 @@ if(BUILD_CLI)
 
     target_link_libraries(
         subdivide
-        PRIVATE GDAL::GDAL ${LIB_NAME})
+        PRIVATE GDAL::GDAL GEOS::geos_c ${LIB_NAME})
 
     target_include_directories(
         subdivide
         PRIVATE
         ${SRC_GENERATED}
         )
+
+    target_compile_definitions(
+        subdivide
+        PRIVATE
+        GEOS_USE_ONLY_R_API
+        USE_GEOS_GRID_INTERSECTION=$<BOOL:${USE_GEOS_GRID_INTERSECTION}>
+    )
 
     target_link_libraries(
             ${BIN_NAME}
@@ -234,6 +242,7 @@ target_compile_definitions(
         ${LIB_NAME}
         PRIVATE
         GEOS_USE_ONLY_R_API
+        USE_GEOS_GRID_INTERSECTION=$<BOOL:${USE_GEOS_GRID_INTERSECTION}>
 )
 
 target_compile_options(

@@ -89,7 +89,12 @@ main(int argc, char** argv)
         OGR_G_GetEnvelope(geom, &e);
 
         auto start = std::chrono::high_resolution_clock::now();
+#if USE_GEOS_GRID_INTERSECTION
+        auto result = exactextract::geos_ptr(geos_context,
+                                             GEOSSubdivideByGrid_r(geos_context, g, grid.extent().xmin, grid.extent().ymin, grid.extent().xmax, grid.extent().ymax, grid.cols(), grid.rows(), false));
+#else
         auto result = exactextract::RasterCellIntersection::subdivide_polygon(grid, geos_context, g);
+#endif
         auto stop = std::chrono::high_resolution_clock::now();
 
         runtime += std::chrono::duration_cast<std::chrono::milliseconds>(stop - start);

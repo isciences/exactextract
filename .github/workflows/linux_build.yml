@@ -12,30 +12,47 @@ jobs:
       fail-fast: false
       matrix:
         ci:
+          - name: "GEOS 3.15, CLI, PYTHON - GEOS grid intersection"
+            tag: geos315
+            build_cli: YES
+            build_python: YES
+            geos_grid_intersection: YES
+
+          - name: "GEOS 3.14 - GEOS grid intersection"
+            tag: geos314
+            build_cli: NO
+            build_python: NO
+            geos_grid_intersection: YES
+
           - name: "GEOS 3.15, CLI, PYTHON"
             tag: geos315
             build_cli: YES
             build_python: YES
+            geos_grid_intersection: YES
 
           - name: "GEOS 3.14"
             tag: geos314
             build_cli: NO
             build_python: NO
+            geos_grid_intersection: YES
 
           - name: "GEOS 3.13"
             tag: geos313
             build_cli: NO
             build_python: NO
+            geos_grid_intersection: NO
 
           - name: "GEOS 3.12"
             tag: geos312
             build_cli: NO
             build_python: NO
+            geos_grid_intersection: NO
 
           - name: "GEOS 3.11"
             tag: geos311
             build_cli: NO
             build_python: NO
+            geos_grid_intersection: NO
 
     name: ${{ matrix.ci.name }}
     runs-on: ubuntu-latest
@@ -48,7 +65,7 @@ jobs:
       run: |
         mkdir build
         cd build
-        cmake -DCMAKE_BUILD_TYPE=Coverage -DBUILD_CLI=${{ matrix.ci.build_cli }} -DBUILD_PYTHON=${{ matrix.ci.build_python }} -DBUILD_DOC=NO ..
+        cmake -DCMAKE_BUILD_TYPE=Coverage -DBUILD_CLI=${{ matrix.ci.build_cli }} -DBUILD_PYTHON=${{ matrix.ci.build_python }} -DBUILD_DOC=NO -DUSE_GEOS_INTERSECTION_FRACTIONS=${{ matrix.ci.geos_grid_intersection }} ..
     - name: build
       run: |
         cd build
