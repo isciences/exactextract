@@ -22,7 +22,7 @@ defaults:
 jobs:
 
   build:
-    container: isciences/exactextract-test-env:geos312
+    container: ubuntu:26.04
     runs-on: ubuntu-latest
 
     steps:
@@ -31,7 +31,7 @@ jobs:
     - name: install system dependencies
       run: |
         apt-get update
-        apt-get install -y pandoc
+        apt-get install -y build-essential cmake pandoc libgeos-dev pybind11-dev python3-gdal python3-pip wget
 
     - name: install python dependencies
       run: pip3 install --break-system-packages --upgrade -r python/doc/requirements.txt
