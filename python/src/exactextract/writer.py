@@ -24,7 +24,7 @@ class JSONWriter(Writer):
         self,
         *,
         array_type: str = "numpy",
-        map_fields: Optional[Mapping[str, Tuple[str]]] = None
+        map_fields: Optional[Mapping[str, Tuple[str]]] = None,
     ):
         """
         Args:
