@@ -147,7 +147,7 @@ class NumPyRasterSource(RasterSource):
         *,
         nodata=None,
         name=None,
-        srs_wkt=None
+        srs_wkt=None,
     ):
         """
         Create a RasterSource that references a NumPy array.
