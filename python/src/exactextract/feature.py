@@ -209,7 +209,13 @@ class GeoPandasFeatureSource(FeatureSource):
         return len(self.src.index)
 
     def __iter__(self):
+        # iterfeatures() puts the index in the GeoJSON "id" member, which is
+        # what JSONFeature reads for a field named "id". A column named "id"
+        # would then be shadowed by the index, so let the column provide it.
+        has_id_column = "id" in self.src.columns
         for f in self.src.iterfeatures():
+            if has_id_column:
+                f["id"] = f["properties"]["id"]
             yield JSONFeature(f)
 
     def srs_wkt(self):

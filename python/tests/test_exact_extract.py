@@ -1729,3 +1729,27 @@ def test_gh_186(tmp_path):
     gdf["min"] = result
 
     assert gdf[gdf["name"] == "b"]["min"].item() == 16
+
+
+def test_geopandas_id_column():
+    gpd = pytest.importorskip("geopandas")
+    shapely = pytest.importorskip("shapely")
+
+    gdf = gpd.GeoDataFrame(
+        {"id": ["a", "b"], "name": ["first", "second"]},
+        geometry=[shapely.box(0, 0, 2, 2), shapely.box(2, 2, 4, 4)],
+        index=[10, 20],
+    )
+
+    rast = make_square_raster(5)
+
+    result = exact_extract(
+        rast, gdf, "count", include_cols=["id", "name"], output="pandas"
+    )
+
+    assert list(result["id"]) == ["a", "b"]
+    assert list(result["name"]) == ["first", "second"]
+
+    result = exact_extract(rast, gdf, "count", include_cols="id")
+
+    assert [f["id"] for f in result] == ["a", "b"]
