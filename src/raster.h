@@ -137,6 +137,9 @@ class AbstractRaster
         m_mask = std::move(mask);
     }
 
+    /// Mask raster (zero where values are masked), or nullptr if there is none
+    const AbstractRaster<std::int8_t>* mask() const { return m_mask.get(); }
+
     bool operator==(const AbstractRaster<T>& other) const
     {
         if (rows() != other.rows())
@@ -359,6 +362,10 @@ class RasterView : public AbstractRaster<T>
 
         if (r.has_nodata()) {
             this->set_nodata(r.nodata());
+        }
+
+        if (r.mask()) {
+            this->set_mask(std::make_unique<RasterView<std::int8_t>>(*r.mask(), ex));
         }
     }
 

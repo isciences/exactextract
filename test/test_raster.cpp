@@ -1,4 +1,5 @@
 #include <limits>
+#include <memory>
 
 #include "catch.hpp"
 
@@ -382,6 +383,52 @@ TEST_CASE("Expanded view")
 
     // Check point just inside LR corner
     CHECK(rv(19, 19) == rast(9, 14));
+}
+
+TEST_CASE("Views respect the mask of the underlying raster")
+{
+    Box box{ 0, 0, 3, 3 };
+    Raster<int> r{ box, 3, 3 };
+    fill_sequential(r);
+
+    // Mask the center pixel
+    Matrix<std::int8_t> mask{ { { 1, 1, 1 },
+                                { 1, 0, 1 },
+                                { 1, 1, 1 } } };
+    r.set_mask(std::make_unique<Raster<std::int8_t>>(std::move(mask), box));
+
+    int val;
+
+    RasterView<int> shifted{ r, Grid<bounded_extent>{ { 1, 0, 3, 3 }, 1, 1 } };
+    CHECK(shifted.rows() == 3);
+    CHECK(shifted.cols() == 2);
+    for (size_t i = 0; i < shifted.rows(); i++) {
+        for (size_t j = 0; j < shifted.cols(); j++) {
+            bool masked = i == 1 && j == 0;
+            CHECK(shifted.get(i, j, val) == !masked);
+        }
+    }
+
+    // Each pixel of the original raster corresponds to four pixels in the view
+    RasterView<int> scaled{ r, Grid<bounded_extent>{ { 0.5, 0.5, 3, 3 }, 0.5, 0.5 } };
+    CHECK(scaled.rows() == 5);
+    CHECK(scaled.cols() == 5);
+    for (size_t i = 0; i < scaled.rows(); i++) {
+        for (size_t j = 0; j < scaled.cols(); j++) {
+            bool masked = (i == 2 || i == 3) && (j == 1 || j == 2);
+            CHECK(scaled.get(i, j, val) == !masked);
+        }
+    }
+
+    RasterView<int> view_of_view{ scaled, Grid<bounded_extent>{ { 1, 1, 3, 2 }, 0.5, 0.5 } };
+    CHECK(view_of_view.rows() == 2);
+    CHECK(view_of_view.cols() == 4);
+    for (size_t i = 0; i < view_of_view.rows(); i++) {
+        for (size_t j = 0; j < view_of_view.cols(); j++) {
+            bool masked = j < 2;
+            CHECK(view_of_view.get(i, j, val) == !masked);
+        }
+    }
 }
 
 TEST_CASE("Get method accesses value and tells us if it was defined")
