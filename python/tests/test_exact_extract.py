@@ -1729,3 +1729,45 @@ def test_gh_186(tmp_path):
     gdf["min"] = result
 
     assert gdf[gdf["name"] == "b"]["min"].item() == 16
+
+
+@pytest.mark.parametrize("strategy", ("feature-sequential", "raster-sequential"))
+@pytest.mark.parametrize("origin", ((0, 0), (1, -1), (174, -41.1), (1000, 0), (1e5, 0)))
+def test_gh_193(origin, strategy):
+    x0, y0 = origin
+
+    # Left half of raster is masked
+    data = np.full((20, 20), 100, dtype=np.uint8)
+    data[:, :10] = 0
+
+    rast = NumPyRasterSource(
+        np.ma.masked_array(data, data == 0), x0, y0, x0 + 0.1, y0 + 0.1
+    )
+
+    # Polygon straddles the edge of the mask
+    poly = make_rect(x0 + 0.021045, y0 + 0.009908, x0 + 0.054838, y0 + 0.033609)
+
+    result = exact_extract(rast, poly, ["mean", "count"], strategy=strategy)
+
+    unmasked_area = (0.054838 - 0.05) * (0.033609 - 0.009908)
+
+    assert result[0]["properties"] == pytest.approx(
+        {"mean": 100, "count": unmasked_area / 0.005**2}
+    )
+
+
+def test_gh_193_weights():
+    rast = NumPyRasterSource(np.arange(16).reshape(4, 4), 0, 0, 4, 4)
+
+    # Weights have a lower resolution than values, with upper-right pixel masked
+    weights = np.array([[1, 100], [1, 1]])
+    weights = NumPyRasterSource(np.ma.masked_array(weights, weights == 100), 0, 0, 4, 4)
+
+    square = make_rect(0, 0, 4, 4)
+
+    result = exact_extract(
+        rast, square, "m=weighted_mean(default_weight=0)", weights=weights
+    )
+
+    # Values of 2, 3, 6, and 7 are excluded
+    assert result[0]["properties"]["m"] == pytest.approx(102 / 12)
